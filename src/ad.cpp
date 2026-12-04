@@ -25,8 +25,6 @@ auto forward(
 
     // stores the primal of each intermedia subtree (i.e. their value)
     std::vector<double> primals(std::size(types));
-    // stores the derivates
-    std::vector<double> adjoints(std::size(types));
 
     for(int index = std::size(types) - 1; index >= 0; --index) {
         switch(types[index]) {
