@@ -131,9 +131,9 @@ void run_on(std::string_view filename) {
         auto best = std::min_element(errors.begin(), errors.end());
         exporter.append_result(i, *best); 
         if (i == iterations - 1) {
-            std::println("Generation {}: Best MSE = {}", i, *best);
             auto best_index = std::distance(errors.begin(), best);
             print_tree(population[best_index]);
+            std::println("Generation {}: Best MSE = {}", i, *best);
         }
 
         population.swap(next_population);
@@ -145,6 +145,7 @@ void run_on(std::string_view filename) {
 int main(void) {
     std::string_view files[] {
         "linear",
+	"579_fri_c0_250_5", 
         "poly", 
         "product",
         "rational",
@@ -156,7 +157,7 @@ int main(void) {
 
     for (auto const & file : files) {
         auto const time = measure_time(run_on, file); 
-        print("File {0} took {1}ms", file, time.count()); 
+	std::println("File {0} took {1}ms", file, time.count()); 
     }
 
     return 0;

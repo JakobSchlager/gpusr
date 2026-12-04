@@ -1,3 +1,5 @@
+#include <cmath>
+#include <limits>
 #include <vector>
 #include <cub/block/block_reduce.cuh>
 
@@ -17,6 +19,8 @@
         std::abort();                                 \
     }                                                 \
 } while (0)
+
+double constexpr double_infinity = std::numeric_limits<double>::infinity();
 
 using polish = std::tuple<
     std::vector<int>,    // types  
@@ -149,6 +153,10 @@ __global__ void evaluate_kernel(
 	    length
 	); 
 
+        if (!std::isfinite(prediction)) {
+            sse = double_infinity;
+            break;
+        }
 	double const error = prediction - datapoint[row_length - 1];
 	sse += error * error;
     }
