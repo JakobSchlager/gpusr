@@ -296,6 +296,47 @@ void finite_difference(polish const & example, std::vector<double> const & varia
 	}
 }
 
+void gradient_descent(polish const & tree, std::vector<double> const & variables, double const y) {
+	std::array<double, 15> stack;
+        auto [types, instances, sizes] = tree;
+	
+	double constexpr lr  = 0.0001; // learning rate
+	size_t const iterations = 10;
+
+	for (int it = 0; it < iterations; ++it) {
+        	auto const & primals = forward(types, instances, variables, stack); 
+		auto const adjoints  = backwards(types, instances, sizes, variables, primals); 
+		double const f_x = primals[0];
+
+		std::print("adjoints: ");
+		for (int i = 0; i < sizes[0]; ++i) {
+			std::print("{}, ", adjoints[i]);
+		}
+		std::println();
+		std::print("instances: ");
+		for (int i = 0; i < sizes[0]; ++i) {
+			std::print("{}, ", instances[i]);
+		}
+		std::println();
+		std::println("2*(f(x) - y) = {}", 2*(f_x - y));
+		for (int i = 0; i < sizes[0]; ++i) {
+			if (types[i] != static_cast<int>(type::CONSTANT)) continue;
+
+			instances[i] = instances[i] - lr * (2*(f_x - y) * adjoints[i]);
+		}
+	}
+}
+
+void test_gd() {
+	// a * b * c with a = 5, b = 5, c = 5 
+ 	polish abc {
+		{1, 1, 3, 3, 3}, 
+		{7, 7, 5, 5, 5},
+                {5, 3, 1, 1, 1}
+	};
+	gradient_descent(abc, {}, 100);
+}
+
 void test(polish const & tree, std::vector<double> const & variables, std::string_view title) {
 	std::println("================== {} ==================", title);
 	run_on(tree, variables);
@@ -307,7 +348,9 @@ void test(polish const & tree, std::vector<double> const & variables, std::strin
 // TODO: Can probably just filter out actual constants after getting the full adjoints?
 int main(void) {
     	std::vector<double> variables { -1, -1, -1, -1, -1, -1}; 
-	
+
+	test_gd();
+
 	// a * b + c with a = 5, b = 10, c = 15, should be (b, a, 1)
  	polish abc {
 		{1, 1, 3,  3,  3}, 
@@ -375,7 +418,7 @@ int main(void) {
       
         variables[0] = 3;
         test(mixed, variables, "mixed");
-  
+
 	return 0;
 }
 
