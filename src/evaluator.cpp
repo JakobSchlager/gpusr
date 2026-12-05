@@ -181,8 +181,8 @@ double evaluate_tree(polish const & candidate, dataset const & data, auto & stac
 std::vector<double> cpu_evaluator::evaluate_with_gd(std::vector<polish> & population) {
     std::vector<double> results{};
 
-    std::size_t const iterations = 10; 
-    double const lr              = 0.0001;
+    std::size_t const iterations = 5; 
+    double const lr              = 0.001;
 
     // can reuse the stack (should be unique per thread)
     std::array<double, max_nodes> stack; 
@@ -202,21 +202,16 @@ std::vector<double> cpu_evaluator::evaluate_with_gd(std::vector<polish> & popula
 	for (int i = 0; i < iterations; ++i) {
 	    std::vector<double> gradient_sum(sizes[0]); 
 	    std::optional<double> opt_current_mse = try_accumulate_gradient(types, instances, sizes, gradient_sum, stack);
-	    // TODO: can I merge these branches? Invert the next one and ...
-	    if (!opt_current_mse) {
+
+	    if (!opt_current_mse || *opt_current_mse > best_mse) {
 		// TODO: create a DEBUG_println or similar
 		// std::println("encountered infinity, skipping gd");
-		std::get<1>(candidate) = previous_instances; // TODO: does this do anything here? we did not change anything?
-		break;
-	    }
-	    if (*opt_current_mse <= best_mse) {
-		best_mse = *opt_current_mse;
-		previous_instances = instances;
-	    }
-	    else {
-		std::get<1>(candidate) = previous_instances;
+		instances = previous_instances;
     		break;
 	    }
+
+	    best_mse = *opt_current_mse;
+	    previous_instances = instances;
 
 	    for (int i = 0; i < sizes[0]; ++i) {
 	        if (types[i] != static_cast<int>(type::CONSTANT)) continue;
@@ -226,8 +221,8 @@ std::vector<double> cpu_evaluator::evaluate_with_gd(std::vector<polish> & popula
 
 	// restore the last iteration if neccessary
 	double const last_iteration_mse = evaluate_tree(candidate, m_data, stack, m_data.cols - 1);
-        if (best_mse < last_iteration_mse) {
-	   std::get<1>(candidate) = previous_instances;
+        if (!std::isfinite(last_iteration_mse) || best_mse < last_iteration_mse) {
+	   instances = previous_instances;
 	}
     }
 
