@@ -13,13 +13,14 @@ using polish = std::tuple<
     std::vector<int>     // sizes
 >;
 
+// TODO: test a "tape" implementation, see operon - i.e. we don't need a stack
 // Note: here we would probably not need the stack at all, since sizes are known this point.
 // But for the later integration this will probably not be the case.
 auto forward(
-    std::vector<int>        const & types, 
-    std::vector<double>     const & instances,
-    std::vector<double>     const & variables, 
-    auto		    & stack
+    std::vector<int>    const & types, 
+    std::vector<double> const & instances,
+    auto 		const & variables, 
+    auto		      & stack
 ) {
     size_t sp = 0;
 
@@ -150,8 +151,8 @@ auto backwards(
     std::vector<int>    const & types, 
     std::vector<double> const & instances,
     std::vector<int>    const & sizes, 
-    std::vector<double> const & variables, 
-    std::vector<double> const & primals
+    auto 		const & variables, 
+    auto		const & primals
 ) {
     std::vector<double> adjoints(sizes[0]);
     adjoints[0] = 1.0;
@@ -237,6 +238,10 @@ auto backwards(
 
                 break;
             }
+            case static_cast<int>(type::CONSTANT):
+            case static_cast<int>(type::VARIABLE_INDEX):
+	        // already computed by parents
+	    	break;
             default: 
                 assert(false && "uknown node type");
         }
@@ -346,79 +351,79 @@ void test(polish const & tree, std::vector<double> const & variables, std::strin
 }
 
 // TODO: Can probably just filter out actual constants after getting the full adjoints?
-int main(void) {
-    	std::vector<double> variables { -1, -1, -1, -1, -1, -1}; 
-
-	test_gd();
-
-	// a * b + c with a = 5, b = 10, c = 15, should be (b, a, 1)
- 	polish abc {
-		{1, 1, 3,  3,  3}, 
-		{5, 7, 5, 10, 15},
-                {5, 3, 1,  1,  1}
-	};
-	test(abc, variables, "abc");
-
-	// Nested expression (on the right)
-        // a=2, b=3, c=4
-        // Expected gradient: (b+c, a, a) = (7, 2, 2)
-        polish nested {
-            {1, 3, 1, 3, 3},
-            {7, 2, 5, 3, 4},
-            {5, 1, 3, 1, 1}
-        };
-	test(nested, variables, "nested");
-
-	// Multiple Subtrees
-        // a=2, b=3, c=4, d=5
-        // Expected gradient: (9, 9, 5, 5)
-        polish both_subtrees {
-            {1, 1, 3, 3, 1, 3, 3},
-            {7, 5, 2, 3, 5, 4, 5},
-            {7, 3, 1, 1, 3, 1, 1}
-        };
-        test(both_subtrees, variables, "both_subtrees");
-  
-	// Division and Subtraction
-        // a=2, b=3, c=10, d=4
-        // Expected gradient: (0.5, 1/3, -1/6, 1/6)
-        polish quotient {
-            {1, 1, 3, 3, 1, 3, 3},
-            {8, 7, 2, 3, 6, 10, 4},
-            {7, 3, 1, 1, 3, 1, 1}
-        };
-	test(quotient, variables, "quotient");
-        
-	// Nested unary functions
-        // a=2, b=3
-        polish nested_unary {
-            {0, 1, 3, 0, 3},
-            {0, 7, 2, 1, 3},
-            {5, 4, 1, 2, 1}
-        };
-	test(nested_unary, variables, "nested_unary");
-
-        // a=2.5
-        // Expected gradient: (1)
-        polish cancellation {
-            {0, 0, 3},
-            {3, 4, 2.5},
-            {3, 2, 1}
-        };
-        test(cancellation, variables, "cancellation");
-
-        // a=2, x=variables[0], b=5
-        // With variables[0] = 3:
-        // Expected constant gradient: (3, 1)
-        polish mixed {
-            {1, 1, 3, 2, 3},
-            {5, 7, 2, 0, 5},
-            {5, 3, 1, 1, 1}
-        };
-      
-        variables[0] = 3;
-        test(mixed, variables, "mixed");
-
-	return 0;
-}
+// int main(void) {
+//     	std::vector<double> variables { -1, -1, -1, -1, -1, -1}; 
+// 
+// 	test_gd();
+// 
+// 	// a * b + c with a = 5, b = 10, c = 15, should be (b, a, 1)
+//  	polish abc {
+// 		{1, 1, 3,  3,  3}, 
+// 		{5, 7, 5, 10, 15},
+//                 {5, 3, 1,  1,  1}
+// 	};
+// 	test(abc, variables, "abc");
+// 
+// 	// Nested expression (on the right)
+//         // a=2, b=3, c=4
+//         // Expected gradient: (b+c, a, a) = (7, 2, 2)
+//         polish nested {
+//             {1, 3, 1, 3, 3},
+//             {7, 2, 5, 3, 4},
+//             {5, 1, 3, 1, 1}
+//         };
+// 	test(nested, variables, "nested");
+// 
+// 	// Multiple Subtrees
+//         // a=2, b=3, c=4, d=5
+//         // Expected gradient: (9, 9, 5, 5)
+//         polish both_subtrees {
+//             {1, 1, 3, 3, 1, 3, 3},
+//             {7, 5, 2, 3, 5, 4, 5},
+//             {7, 3, 1, 1, 3, 1, 1}
+//         };
+//         test(both_subtrees, variables, "both_subtrees");
+//   
+// 	// Division and Subtraction
+//         // a=2, b=3, c=10, d=4
+//         // Expected gradient: (0.5, 1/3, -1/6, 1/6)
+//         polish quotient {
+//             {1, 1, 3, 3, 1, 3, 3},
+//             {8, 7, 2, 3, 6, 10, 4},
+//             {7, 3, 1, 1, 3, 1, 1}
+//         };
+// 	test(quotient, variables, "quotient");
+//         
+// 	// Nested unary functions
+//         // a=2, b=3
+//         polish nested_unary {
+//             {0, 1, 3, 0, 3},
+//             {0, 7, 2, 1, 3},
+//             {5, 4, 1, 2, 1}
+//         };
+// 	test(nested_unary, variables, "nested_unary");
+// 
+//         // a=2.5
+//         // Expected gradient: (1)
+//         polish cancellation {
+//             {0, 0, 3},
+//             {3, 4, 2.5},
+//             {3, 2, 1}
+//         };
+//         test(cancellation, variables, "cancellation");
+// 
+//         // a=2, x=variables[0], b=5
+//         // With variables[0] = 3:
+//         // Expected constant gradient: (3, 1)
+//         polish mixed {
+//             {1, 1, 3, 2, 3},
+//             {5, 7, 2, 0, 5},
+//             {5, 3, 1, 1, 1}
+//         };
+//       
+//         variables[0] = 3;
+//         test(mixed, variables, "mixed");
+// 
+// 	return 0;
+// }
 

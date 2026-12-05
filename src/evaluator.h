@@ -14,9 +14,22 @@ struct cpu_evaluator{
 
     // TODO(Architecture): Storing a reference to data. 
     // Could just bind evaluate to data as well.
+    // TODO: This could actually be nice, but instead maybe we should store a copy of the data.
+    // For each evaluator, a specific alignment of data (f.e. column-major / strided column major, see Operon) could be beneficial 
+    // (if the overhead is amortized - which should easily be the case?).
     cpu_evaluator(dataset const & data);
    
+    std::vector<double> evaluate_with_gd(std::vector<polish> & population);
     std::vector<double> evaluate(std::vector<polish> const & population);
+
+private: 
+    std::optional<double> try_accumulate_gradient(
+        std::vector<int>    const & types, 
+        std::vector<double> const & instances,
+        std::vector<int>    const & sizes,
+        std::vector<double>       & gradient_sum,
+        auto                        stack
+    );
 };
 
 struct gpu_evaluator{
