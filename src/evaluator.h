@@ -7,6 +7,10 @@
 
 double evaluate_tree(polish const & candidate, dataset const & data, std::span<double> tape);
 
+struct dataset_column_major;
+// Experimental CPU SIMD path. The default evaluator still uses the scalar path.
+double evaluate_tree_batched(polish const & candidate, dataset_column_major const & data);
+
 struct cpu_evaluator{
     dataset const & m_data;
 
