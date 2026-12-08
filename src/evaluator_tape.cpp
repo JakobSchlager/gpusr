@@ -21,13 +21,15 @@ using polish = std::tuple<
 
 // uses a "tape" instead of an stack, since we need primals for reverse mode ad anyways
 // taken from Operon.
-std::vector<double> interpret(
+double interpret(
     std::vector<int>        const & types, 
     std::vector<double>     const & instances,
     std::vector<int>        const & sizes,
-    std::span<const double> const & variables
+    std::span<const double> const & variables,
+
+    std::span<double>               tape
 ) {
-    std::vector<double> tape(sizes[0]);
+    assert(tape.size() >= sizes[0]);
 
     for(int index = std::size(types) - 1; index >= 0; --index) {
         switch(types[index]) {
@@ -110,16 +112,16 @@ std::vector<double> interpret(
         }
     }
 
-    return tape;
+    return tape[0];
 }
 
 double interpret(
     polish                  const & candidate, 
     std::span<const double> const & variables, 
-    auto                          & stack
+    std::span<double>               tape
 ) {
     auto const & [types, instances, sizes] = candidate;
-    return interpret(types, instances, sizes, variables)[0];
+    return interpret(types, instances, sizes, variables, tape);
 }
 
 cpu_evaluator::cpu_evaluator(dataset const & data) : m_data{data} {};
@@ -160,16 +162,16 @@ std::optional<double> cpu_evaluator::try_accumulate_gradient(
     return sse / m_data.rows;
 }
 
-double evaluate_tree(polish const & candidate, dataset const & data, auto & stack, size_t const y_index) {
+double evaluate_tree(polish const & candidate, dataset const & data, std::span<double> tape) {
    // TODO: hopefully don't need a running average here (in case of overflow)
    double ssr = 0;
    for(auto const & datapoint : data.rows_view()) {
-       double const prediction = interpret(candidate, datapoint, stack);
+       double const prediction = interpret(candidate, datapoint, tape);
        if (!std::isfinite(prediction)) {
          ssr = std::numeric_limits<double>::infinity();
          break;
        }
-       double const error  = prediction - datapoint[y_index];
+       double const error  = prediction - datapoint[data.cols - 1];
        ssr += error * error;
    }
    double const mse = ssr / data.rows;
@@ -185,7 +187,7 @@ std::vector<double> cpu_evaluator::evaluate_with_gd(std::vector<polish> & popula
     double const lr              = 0.001;
 
     // can reuse the stack (should be unique per thread)
-    std::array<double, max_nodes> stack; 
+    std::array<double, max_nodes> tape; 
     
     for(auto & candidate : population) {
 	// batched gradient descent:
@@ -201,7 +203,7 @@ std::vector<double> cpu_evaluator::evaluate_with_gd(std::vector<polish> & popula
 
 	for (int i = 0; i < iterations; ++i) {
 	    std::vector<double> gradient_sum(sizes[0]); 
-	    std::optional<double> opt_current_mse = try_accumulate_gradient(types, instances, sizes, gradient_sum, stack);
+	    std::optional<double> opt_current_mse = try_accumulate_gradient(types, instances, sizes, gradient_sum, tape);
 
 	    if (!opt_current_mse || *opt_current_mse > best_mse) {
 		// TODO: create a DEBUG_println or similar
@@ -220,7 +222,7 @@ std::vector<double> cpu_evaluator::evaluate_with_gd(std::vector<polish> & popula
 	}
 
 	// restore the last iteration if neccessary
-	double const last_iteration_mse = evaluate_tree(candidate, m_data, stack, m_data.cols - 1);
+	double const last_iteration_mse = evaluate_tree(candidate, m_data, tape);
         if (!std::isfinite(last_iteration_mse) || best_mse < last_iteration_mse) {
 	   instances = previous_instances;
 	}
@@ -232,12 +234,10 @@ std::vector<double> cpu_evaluator::evaluate_with_gd(std::vector<polish> & popula
 std::vector<double> cpu_evaluator::evaluate(std::vector<polish> const & population) {
     std::vector<double> results{};
 
-    std::size_t const y_index = m_data.cols - 1;
-
     // can reuse the stack (should be unique per thread)
     std::array<double, max_nodes> stack; 
     for(auto const & candidate : population) {
-	double const mse = evaluate_tree(candidate, m_data, stack, y_index);
+	double const mse = evaluate_tree(candidate, m_data, stack);
         results.push_back(mse);
     }
 
