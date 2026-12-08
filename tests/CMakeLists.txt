@@ -1,4 +1,4 @@
-foreach(suite IN ITEMS autodiff)
+foreach(suite IN ITEMS autodiff constant_optimizer)
     add_executable(${suite}_test ${suite}_test.cpp)
     target_link_libraries(${suite}_test PRIVATE gpusr_cpu)
     add_test(NAME ${suite} COMMAND ${suite}_test)
