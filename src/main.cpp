@@ -10,7 +10,7 @@
 
 #include "./operators.hpp"
 #include "./evaluator.h"
-// #include "./evaluator_cuda.cuh"
+#include "./constant_optimizer.hpp"
 #include "./dataparser.hpp"
 #include "./exporter.hpp"
 #include "./evolution.hpp"
@@ -87,7 +87,10 @@ void run_on(std::string_view filename) {
     }
 
     for (int i = 0; i < iterations; ++i) {
-        auto const errors = evaluator.evaluate_with_gd(population);
+        for (auto & candidate : population) {
+            fit_constants(candidate, data);
+        }
+        auto const errors = evaluator.evaluate(population);
 
         next_population.clear();
 
@@ -145,15 +148,15 @@ void run_on(std::string_view filename) {
 
 int main(void) {
     std::string_view files[] {
-        "linear",
+        // "linear",
 	"579_fri_c0_250_5", 
-        "poly", 
-        "product",
-        "rational",
-        "trig",
-        "exp",
-        "sinxyzq",
-        "poly4"
+        // "poly",
+        // "product",
+        // "rational",
+        // "trig",
+        // "exp",
+        // "sinxyzq",
+        // "poly4"
     }; 
 
     for (auto const & file : files) {

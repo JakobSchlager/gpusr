@@ -22,12 +22,6 @@
 
 double constexpr double_infinity = std::numeric_limits<double>::infinity();
 
-using polish = std::tuple<
-    std::vector<int>,    // types  
-    std::vector<double>, // instances  
-    std::vector<int>     // sizes
->;
-
 template <int MAX_NODES>
 __device__ double interpret_gpu(
     int    const * types, 
@@ -269,4 +263,3 @@ gpu_evaluator::~gpu_evaluator() {
    CUDA_CHECK(cudaFree(d_mse));
    CUDA_CHECK(cudaFree(d_dataset));
 }
-

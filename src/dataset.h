@@ -4,6 +4,7 @@
 #include <mdspan>
 #include <cstddef>
 #include <ranges>
+#include <span>
 
 struct dataset {
 	std::vector<double> data;
@@ -27,4 +28,3 @@ struct dataset {
                 });
         }
 };
-

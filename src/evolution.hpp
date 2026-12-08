@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "./operators.hpp"
+#include "./polish.hpp"
 
 // Tree representation:
 // Expressions are stored as linearized trees in prefix (Polish) notation,
@@ -25,12 +26,6 @@
 //                      MUL   13.3
 //                     /   \
 //                VAR[1]   25.5 
-
-using polish = std::tuple<
-    std::vector<int>,    // types  
-    std::vector<double>, // instances  
-    std::vector<int>     // sizes
->;
 
 // TODO: don't hardcode random
 static std::random_device r;
@@ -249,4 +244,3 @@ std::pair<polish, polish> subtree_crossover(
         {std::move(b_types), std::move(b_instances), std::move(b_sizes)}
     };
 }
-

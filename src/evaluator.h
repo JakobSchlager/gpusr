@@ -1,13 +1,11 @@
 #pragma once
 
+#include <span>
 #include <vector>
 #include "./dataset.h"
+#include "./polish.hpp"
 
-using polish = std::tuple<
-    std::vector<int>,    // types  
-    std::vector<double>, // instances  
-    std::vector<int>     // sizes
->;
+double evaluate_tree(polish const & candidate, dataset const & data, std::span<double> tape);
 
 struct cpu_evaluator{
     dataset const & m_data;
@@ -19,17 +17,7 @@ struct cpu_evaluator{
     // (if the overhead is amortized - which should easily be the case?).
     cpu_evaluator(dataset const & data);
    
-    std::vector<double> evaluate_with_gd(std::vector<polish> & population);
-    std::vector<double> evaluate(std::vector<polish> const & population);
-
-private: 
-    std::optional<double> try_accumulate_gradient(
-        std::vector<int>    const & types, 
-        std::vector<double> const & instances,
-        std::vector<int>    const & sizes,
-        std::vector<double>       & gradient_sum,
-        auto                        stack
-    );
+    std::vector<double> evaluate(std::vector<polish> const & population) const;
 };
 
 struct gpu_evaluator{
@@ -53,4 +41,3 @@ struct gpu_evaluator{
 
     ~gpu_evaluator();
 };
-
