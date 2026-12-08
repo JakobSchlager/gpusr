@@ -10,22 +10,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 option(GPUSR_ENABLE_CUDA "Enable CUDA evaluator" ON)
 
-# add_executable(gpusr ${headers} ${sources})
-add_executable(gpusr 
-    src/dataparser.hpp
-    src/dataset.h
-    src/evaluator.h
-    src/evolution.hpp
-    src/exporter.hpp
-    src/operators.hpp
-    src/parameters.h
-    src/main.cpp
+add_library(gpusr_cpu STATIC
+    src/ad.cpp
+    src/constant_optimizer.cpp
+    src/evaluator.cpp
+    src/interpreter.cpp
 )
+target_include_directories(gpusr_cpu PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
-# add_executable(ad
-#     src/ad.cpp
-#     src/operators.hpp
-# )
+add_executable(gpusr src/main.cpp)
+target_link_libraries(gpusr PRIVATE gpusr_cpu)
 
 if(GPUSR_ENABLE_CUDA)
     enable_language(CUDA)
@@ -49,7 +43,9 @@ if(GPUSR_ENABLE_CUDA)
     target_compile_definitions(gpusr PRIVATE
         GPUSR_ENABLE_CUDA=1
     )
-else()
-    target_sources(gpusr PRIVATE 
-	src/evaluator.cpp)
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_subdirectory(tests)
 endif()
